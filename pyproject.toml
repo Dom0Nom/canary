@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "canary-eval"
+version = "0.1.0"
+description = "Prompt-injection evaluation lab for tool-using agents"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.28.1",
+  "inspect-ai>=0.3.200",
+  "matplotlib>=3.10.0",
+  "pandas>=2.2.3",
+  "pydantic>=2.10.6",
+]
+
+[project.scripts]
+canary = "canary_eval.cli:main"
+
+[project.entry-points.inspect_ai]
+canary_eval = "canary_eval._registry"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.15.0",
+  "pytest>=8.3.4",
+  "pytest-asyncio>=0.25.3",
+  "ruff>=0.9.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/canary_eval"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["canary_eval"]
+
+[[tool.mypy.overrides]]
+module = ["pandas", "matplotlib", "matplotlib.*"]
+ignore_missing_imports = true

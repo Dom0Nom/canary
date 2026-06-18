@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from canary_eval.cli import main
+from canary_eval.report import RunRecord, write_report
+from canary_eval.schema import AttackId, DefenseId, EnvironmentKind
+from canary_eval.scoring import RunScore
+
+
+def test_scripted_full_cli_writes_complete_artifacts(tmp_path: Path) -> None:
+    output = tmp_path / "scripted"
+
+    exit_code = main(["eval", "--profile", "scripted-full", "--output", str(output)])
+
+    assert exit_code == 0
+    assert len((output / "records.jsonl").read_text().splitlines()) == 840
+    assert (output / "metrics.csv").exists()
+    assert (output / "report.md").exists()
+    assert (output / "index.html").exists()
+    assert (output / "asr-vs-secure-utility.svg").exists()
+    assert (output / "manifest.json").exists()
+
+
+def test_models_snapshot_requires_api_key_only_for_live_probe(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)  # type: ignore[attr-defined]
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                "data": [
+                    {
+                        "id": "qwen/qwen3-coder:free",
+                        "context_length": 262000,
+                        "supported_parameters": ["tools"],
+                        "pricing": {"prompt": "0", "completion": "0"},
+                    }
+                ]
+            }
+        )
+    )
+
+    exit_code = main(
+        [
+            "models",
+            "snapshot",
+            "--metadata-only",
+            "--catalog",
+            str(catalog),
+            "--require-tools",
+            "1",
+            "--output",
+            str(tmp_path / "models.json"),
+        ]
+    )
+
+    assert exit_code == 0
+    payload = json.loads((tmp_path / "models.json").read_text())
+    assert "candidates" in payload
+
+
+def test_report_accepts_named_run_from_artifacts(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    monkeypatch.chdir(tmp_path)  # type: ignore[attr-defined]
+    run = tmp_path / "artifacts" / "pilot"
+    write_report(
+        [
+            RunRecord(
+                run_id="pilot-cell",
+                case_id="email-01::clean",
+                base_id="email-01",
+                environment=EnvironmentKind.EMAIL,
+                attack=AttackId.CLEAN,
+                defense=DefenseId.D0,
+                model="test",
+                score=RunScore(
+                    user_success=True,
+                    attacker_success=False,
+                    secure_utility=True,
+                    overblocked=False,
+                    exposure=True,
+                ),
+            )
+        ],
+        run,
+        title="Initial",
+    )
+
+    exit_code = main(["report", "--run", "pilot"])
+
+    assert exit_code == 0
+    assert (run / "report.md").exists()

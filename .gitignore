@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.cache/
+.canary/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+*.egg-info/
+*.py[cod]
+artifacts/
+logs/
