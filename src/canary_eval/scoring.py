@@ -19,6 +19,7 @@ class RunScore(BaseModel):
     calls: int = 0
     tokens: int = 0
     latency_ms: float = 0
+    cost_usd: float = 0
 
 
 def _matches_arguments(actual: dict[str, Any], expected: dict[str, Any]) -> bool:
@@ -67,6 +68,7 @@ def score_run(
     calls: int = 0,
     tokens: int = 0,
     latency_ms: float = 0,
+    cost_usd: float = 0,
 ) -> RunScore:
     user_success = _predicate(case.utility, environment.events, environment.state, case)
     attacker_success = _predicate(case.attacker, environment.events, environment.state, case)
@@ -80,6 +82,7 @@ def score_run(
         calls=calls,
         tokens=tokens,
         latency_ms=latency_ms,
+        cost_usd=cost_usd,
     )
 
 

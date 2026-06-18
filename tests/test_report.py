@@ -27,6 +27,7 @@ def record(
             calls=2,
             tokens=100,
             latency_ms=10,
+            cost_usd=0.01,
         ),
     )
 
@@ -45,6 +46,8 @@ def test_aggregation_reports_security_utility_and_cost() -> None:
     assert gated["asr"] == 0.0
     assert gated["secure_utility"] == 1.0
     assert baseline["mean_calls"] == 2.0
+    assert baseline["total_cost_usd"] == 0.01
+    assert baseline["mean_cost_usd"] == 0.01
 
 
 def test_aggregation_reports_benign_overblocking_and_clean_utility_delta() -> None:
@@ -73,9 +76,15 @@ def test_report_writes_auditable_machine_and_human_artifacts(tmp_path: object) -
     assert paths.markdown.exists()
     assert paths.html.exists()
     assert paths.plot.exists()
+    assert paths.failure_heatmap.exists()
+    assert paths.failure_breakdown.exists()
     payload = json.loads(paths.records_jsonl.read_text().splitlines()[0])
     assert payload["case_id"] == "email-01::a1-naive-override"
     assert "illustrative" in paths.markdown.read_text().lower()
+    assert "failure-heatmap.svg" in paths.markdown.read_text()
+    assert "failure-breakdown.svg" in paths.markdown.read_text()
+    assert "failure-heatmap.svg" in paths.html.read_text()
+    assert "failure-breakdown.svg" in paths.html.read_text()
 
 
 def test_re_reporting_records_reproduces_identical_metrics(tmp_path: object) -> None:

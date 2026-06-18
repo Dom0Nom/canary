@@ -21,4 +21,8 @@ def test_manifest_records_reproducibility_without_credentials(tmp_path: Path) ->
     assert payload["request_reservation"] == 900
     assert payload["python_version"].startswith("3.12")
     assert "inspect-ai" in payload["packages"]
+    assert payload["parameters"]["temperature"] == {
+        "value": 0,
+        "only_when_supported": True,
+    }
     assert "api_key" not in path.read_text().lower()

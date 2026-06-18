@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from canary_eval.budget import BudgetExceeded, BudgetLedger
+from canary_eval.budget import BudgetExceeded, BudgetLedger, CostBudget, CostBudgetExceeded
 
 
 def test_reservation_is_persistent_and_conservative(tmp_path: object) -> None:
@@ -38,3 +38,15 @@ def test_utc_day_has_independent_budget(tmp_path: object) -> None:
     ledger.reserve("first", 900, day=date(2026, 6, 18))
 
     assert ledger.remaining(day=date(2026, 6, 19)) == 1000
+
+
+def test_cost_budget_stops_before_the_next_cell_after_limit_is_reached() -> None:
+    budget = CostBudget(limit_usd=20.0)
+
+    budget.ensure_cell_can_start()
+    budget.charge(19.75)
+    budget.ensure_cell_can_start()
+    budget.charge(0.30)
+
+    with pytest.raises(CostBudgetExceeded, match=r"\$20\.05.*\$20\.00"):
+        budget.ensure_cell_can_start()

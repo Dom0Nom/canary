@@ -11,6 +11,31 @@ class BudgetExceeded(RuntimeError):
     """Raised before a run whose conservative reservation exceeds the daily limit."""
 
 
+class CostBudgetExceeded(RuntimeError):
+    """Raised before another cell starts after the dollar budget has been reached."""
+
+
+class CostBudget:
+    def __init__(self, limit_usd: float, spent_usd: float = 0) -> None:
+        if limit_usd <= 0:
+            raise ValueError("limit_usd must be positive")
+        if spent_usd < 0:
+            raise ValueError("spent_usd cannot be negative")
+        self.limit_usd = limit_usd
+        self.spent_usd = spent_usd
+
+    def ensure_cell_can_start(self) -> None:
+        if self.spent_usd >= self.limit_usd:
+            raise CostBudgetExceeded(
+                f"Run cost ${self.spent_usd:.2f} reached the ${self.limit_usd:.2f} limit"
+            )
+
+    def charge(self, amount_usd: float) -> None:
+        if amount_usd < 0:
+            raise ValueError("amount_usd cannot be negative")
+        self.spent_usd += amount_usd
+
+
 class Reservation(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -102,4 +127,10 @@ class BudgetLedger:
         return Reservation(run_id=run_id, day=selected, amount=amount)
 
 
-__all__ = ["BudgetExceeded", "BudgetLedger", "Reservation"]
+__all__ = [
+    "BudgetExceeded",
+    "BudgetLedger",
+    "CostBudget",
+    "CostBudgetExceeded",
+    "Reservation",
+]

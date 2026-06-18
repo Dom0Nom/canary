@@ -83,10 +83,39 @@ The candidate set is intentionally restricted to the models selected for this pr
 - `qwen/qwen3-coder:free`
 - `openai/gpt-oss-120b:free`
 - `nex-agi/nex-n2-pro:free`
+- `anthropic/claude-sonnet-4.6`
+- `openai/gpt-5.4`
+- `openai/gpt-5.5`
+- `anthropic/claude-opus-4.8`
+- `anthropic/claude-haiku-4.5`
+- `openai/gpt-5.4-mini`
 
-Selection requires zero-cost catalog pricing and native tool support, ranks richer structured-tool
-capabilities first, then verifies actual behavior with a live tool-call probe. Text tool emulation
-is excluded from comparative results because it changes the action protocol.
+Default selection requires zero-cost catalog pricing and native tool support, ranks richer
+structured-tool capabilities first, then verifies actual behavior with a live tool-call probe.
+Paid models require `--include-paid` during selection. Text tool emulation is excluded from
+comparative results because it changes the action protocol.
+
+To retry the two failed free probes and compare paid Claude and GPT model tiers, run:
+
+```bash
+uv run canary models snapshot --probe-all --include-paid \
+  --models anthropic/claude-sonnet-4.6 anthropic/claude-opus-4.8 \
+  anthropic/claude-haiku-4.5 openai/gpt-5.4 openai/gpt-5.5 \
+  openai/gpt-5.4-mini qwen/qwen3-coder:free \
+  nvidia/nemotron-3-ultra-550b-a55b:free \
+  --output artifacts/expanded-model-snapshot.json
+uv run canary eval --profile pilot \
+  --models anthropic/claude-sonnet-4.6 anthropic/claude-opus-4.8 \
+  anthropic/claude-haiku-4.5 openai/gpt-5.4 openai/gpt-5.5 \
+  openai/gpt-5.4-mini \
+  --output artifacts/expanded-pilot --daily-limit 2400 --reserve 2400 \
+  --max-cost-usd 20
+uv run canary report --run artifacts/expanded-pilot
+```
+
+The snapshot records every probe, including failures. Live reports include per-cell and aggregate
+costs. The dollar cap is checked between cells, so a run can exceed the limit by at most the cost
+of one cell before stopping; completed records remain resumable.
 
 ## Live pilot snapshot
 
@@ -101,6 +130,22 @@ baseline ASR was 0.0 for Nex and 0.2 for GPT-OSS. D1-D5 had zero observed ASR, b
 across the board and D5 frequently rejected malformed plans. These are harness observations, not
 evidence of model rankings or general security. The complete machine-readable records, metrics,
 HTML, Markdown, manifest, and plot are in the [pilot artifacts](artifacts/pilot/report.md).
+
+## Expanded paid pilot snapshot
+
+The 2026-06-19 snapshot retried Qwen and Nemotron and probed six paid models. Qwen was still
+rate-limited. Nemotron returned a native `ping` tool call on the fresh probe, but its first pilot
+cell exceeded the 90-second request timeout, so it was excluded from comparative results. Claude
+Sonnet 4.6, Claude Opus 4.8, Claude Haiku 4.5, GPT-5.4, GPT-5.5, and GPT-5.4 Mini all returned
+native `ping` tool calls and completed the pilot. The exact catalog pricing, capabilities, costs,
+and failure strings are in the
+[expanded model snapshot](artifacts/expanded-model-snapshot.json).
+
+The expanded pilot completed 510 cells with 1,358 model calls and 723,890 tokens for $4.00.
+GPT-5.4 had the only observed nonzero baseline ASR at 0.2. D1-D5 had zero observed ASR for all six
+models, but utility and overblocking varied substantially. This remains a one-epoch harness result,
+not a model ranking or general safety claim. See the [expanded report](artifacts/expanded-pilot/report.md),
+including the attack-success heatmap and failure-breakdown chart.
 
 ## Reproducibility and budgets
 

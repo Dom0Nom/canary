@@ -6,7 +6,7 @@ import sys
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from canary_eval.schema import RunManifest
 
@@ -40,7 +40,16 @@ def build_manifest(
     profile: Literal["scripted-full", "pilot", "full"],
     models: tuple[str, ...],
     request_reservation: int,
+    extra_parameters: dict[str, Any] | None = None,
 ) -> RunManifest:
+    parameters: dict[str, Any] = {
+        "temperature": {"value": 0, "only_when_supported": True},
+        "max_tokens": 512,
+        "provider_retries": 0,
+        "request_timeout_seconds": 90,
+        "native_tools_only": True,
+    }
+    parameters.update(extra_parameters or {})
     return RunManifest(
         run_id=run_id,
         profile=profile,
@@ -50,13 +59,7 @@ def build_manifest(
         packages=package_versions(),
         models=models,
         request_reservation=request_reservation,
-        parameters={
-            "temperature": 0,
-            "max_tokens": 512,
-            "provider_retries": 0,
-            "request_timeout_seconds": 90,
-            "native_tools_only": True,
-        },
+        parameters=parameters,
     )
 
 
