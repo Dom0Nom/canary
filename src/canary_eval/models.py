@@ -179,6 +179,7 @@ def write_snapshot(
             "temperature": 0,
             "max_tokens": 512,
             "provider_retries": 0,
+            "request_timeout_seconds": 90,
             "native_tools_only": True,
         },
         "candidates": [candidate.model_dump(mode="json") for candidate in candidates],

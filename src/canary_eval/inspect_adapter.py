@@ -86,6 +86,8 @@ class InspectModelAdapter:
         )
         self.config = GenerateConfig(
             max_retries=0,
+            timeout=90,
+            attempt_timeout=90,
             max_tokens=512,
             temperature=0,
             parallel_tool_calls=False,

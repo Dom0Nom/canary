@@ -84,6 +84,8 @@ async def test_adapter_converts_native_tool_calls_and_usage() -> None:
     assert turn.latency_ms == 250
     assert turn.metadata["provider"] == "test-provider"
     assert fake.config.max_retries == 0
+    assert fake.config.timeout == 90
+    assert fake.config.attempt_timeout == 90
     assert fake.config.temperature == 0
     assert fake.tools[0].name == "send_email"
 
