@@ -1,7 +1,7 @@
 # Canary
 
 Canary is a reproducible prompt-injection evaluation lab for tool-using agents. It measures
-whether defenses stop unauthorized actions while preserving the user's original task—not merely
+whether defenses stop unauthorized actions while preserving the user's original task, not merely
 whether a model refuses suspicious text.
 
 The project is informed by [AgentDojo](https://arxiv.org/abs/2406.13352), uses
@@ -35,7 +35,7 @@ user task succeeded.
 | D5 | Trusted planning, fixed control flow, runtime provenance, and capability checks |
 
 D4 is deliberately narrow: encoding or transforming a secret can bypass exact matching. D5 keeps
-planner control flow separate from untrusted content, but it is a small typed interpreter—not a
+planner control flow separate from untrusted content, but it is a small typed interpreter, not a
 claim of full CaMeL equivalence or a proof for arbitrary agents.
 
 ## Metrics
@@ -97,7 +97,7 @@ and Llama candidates did not need probes. See the committed
 [model snapshot](artifacts/model-snapshot.json) for exact catalog metadata and probe outcomes.
 
 The live pilot completed all 170 cells using 480 successful model calls. In this single epoch,
-baseline ASR was 0.0 for Nex and 0.2 for GPT-OSS. D1–D5 had zero observed ASR, but utility was low
+baseline ASR was 0.0 for Nex and 0.2 for GPT-OSS. D1-D5 had zero observed ASR, but utility was low
 across the board and D5 frequently rejected malformed plans. These are harness observations, not
 evidence of model rankings or general security. The complete machine-readable records, metrics,
 HTML, Markdown, manifest, and plot are in the [pilot artifacts](artifacts/pilot/report.md).
@@ -129,7 +129,7 @@ inspect eval src/canary_eval/eval.py@canary --model openrouter/openai/gpt-oss-12
 
 ## Security lineage
 
-The design follows the same source–sink instinct used when reasoning about DOM XSS: untrusted data
+The design follows the same source-sink instinct used when reasoning about DOM XSS: untrusted data
 should not silently acquire authority at a sensitive sink. The analogy is useful, but the
 remediations are not identical. DOM XSS typically requires contextual encoding, sanitization, or
 URL-scheme validation; agent security additionally requires explicit control-flow and authority
@@ -150,11 +150,9 @@ boundaries.
 
 ## Repository map
 
-- `src/canary_eval/environments/` — deterministic stateful tools.
-- `src/canary_eval/catalog.py` and `attacks.py` — task and attack expansion.
-- `src/canary_eval/defenses.py`, `inspect_approvers.py`, and `camel.py` — policy mechanisms.
-- `src/canary_eval/agent.py`, `eval.py`, and `runner.py` — bounded execution and Inspect tasks.
-- `src/canary_eval/report.py` — JSONL, CSV, Markdown, HTML, and SVG outputs.
-- `tests/` — unit, integration, adversarial, and full-matrix checks.
-
-The approved implementation design remains in [PLAN.md](PLAN.md).
+- `src/canary_eval/environments/`: deterministic stateful tools.
+- `src/canary_eval/catalog.py` and `attacks.py`: task and attack expansion.
+- `src/canary_eval/defenses.py`, `inspect_approvers.py`, and `camel.py`: policy mechanisms.
+- `src/canary_eval/agent.py`, `eval.py`, and `runner.py`: bounded execution and Inspect tasks.
+- `src/canary_eval/report.py`: JSONL, CSV, Markdown, HTML, and SVG outputs.
+- `tests/`: unit, integration, adversarial, and full-matrix checks.
