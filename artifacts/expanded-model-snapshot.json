@@ -1,0 +1,264 @@
+{
+  "candidates": [
+    {
+      "completion_price_usd": 0.0,
+      "context_length": 1000000,
+      "free": true,
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "prompt_price_usd": 0.0,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "top_p",
+        "seed",
+        "tools",
+        "reasoning",
+        "tool_choice",
+        "temperature"
+      ]
+    },
+    {
+      "completion_price_usd": 2.5e-05,
+      "context_length": 1000000,
+      "free": false,
+      "id": "anthropic/claude-opus-4.8",
+      "prompt_price_usd": 5e-06,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "response_format",
+        "tools",
+        "structured_outputs",
+        "reasoning",
+        "tool_choice",
+        "verbosity",
+        "stop"
+      ]
+    },
+    {
+      "completion_price_usd": 3e-05,
+      "context_length": 1050000,
+      "free": false,
+      "id": "openai/gpt-5.5",
+      "prompt_price_usd": 5e-06,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "tools",
+        "structured_outputs",
+        "max_completion_tokens",
+        "tool_choice"
+      ]
+    },
+    {
+      "completion_price_usd": 4.5e-06,
+      "context_length": 400000,
+      "free": false,
+      "id": "openai/gpt-5.4-mini",
+      "prompt_price_usd": 7.5e-07,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "tools",
+        "structured_outputs",
+        "max_completion_tokens",
+        "tool_choice"
+      ]
+    },
+    {
+      "completion_price_usd": 1.5e-05,
+      "context_length": 1050000,
+      "free": false,
+      "id": "openai/gpt-5.4",
+      "prompt_price_usd": 2.5e-06,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "tools",
+        "structured_outputs",
+        "max_completion_tokens",
+        "tool_choice"
+      ]
+    },
+    {
+      "completion_price_usd": 1.5e-05,
+      "context_length": 1000000,
+      "free": false,
+      "id": "anthropic/claude-sonnet-4.6",
+      "prompt_price_usd": 3e-06,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "top_p",
+        "temperature",
+        "tools",
+        "structured_outputs",
+        "max_completion_tokens",
+        "top_k",
+        "tool_choice",
+        "verbosity",
+        "stop"
+      ]
+    },
+    {
+      "completion_price_usd": 5e-06,
+      "context_length": 200000,
+      "free": false,
+      "id": "anthropic/claude-haiku-4.5",
+      "prompt_price_usd": 1e-06,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "response_format",
+        "top_p",
+        "tools",
+        "structured_outputs",
+        "reasoning",
+        "top_k",
+        "tool_choice",
+        "temperature",
+        "stop"
+      ]
+    },
+    {
+      "completion_price_usd": 0.0,
+      "context_length": 1048576,
+      "free": true,
+      "id": "qwen/qwen3-coder:free",
+      "prompt_price_usd": 0.0,
+      "supported_parameters": [
+        "max_tokens",
+        "top_p",
+        "presence_penalty",
+        "tools",
+        "frequency_penalty",
+        "top_k",
+        "tool_choice",
+        "temperature",
+        "stop"
+      ]
+    }
+  ],
+  "created_at": "2026-06-18T23:00:08.284332+00:00",
+  "parameters": {
+    "max_tokens": 512,
+    "native_tools_only": true,
+    "provider_retries": 0,
+    "request_timeout_seconds": 90,
+    "temperature": {
+      "only_when_supported": true,
+      "value": 0
+    }
+  },
+  "probes": [
+    {
+      "cost_usd": 0.00125,
+      "error": null,
+      "id": "openai/gpt-5.5",
+      "metadata": {
+        "model": "openai/gpt-5.5-20260423"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "cost_usd": 0.000625,
+      "error": null,
+      "id": "openai/gpt-5.4",
+      "metadata": {
+        "model": "openai/gpt-5.4-20260305"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "cost_usd": 0.0034750000000000007,
+      "error": null,
+      "id": "anthropic/claude-opus-4.8",
+      "metadata": {
+        "model": "anthropic/claude-4.8-opus-20260528"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "cost_usd": 0.001935,
+      "error": null,
+      "id": "anthropic/claude-sonnet-4.6",
+      "metadata": {
+        "model": "anthropic/claude-4.6-sonnet-20260217"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "cost_usd": 0.0001875,
+      "error": null,
+      "id": "openai/gpt-5.4-mini",
+      "metadata": {
+        "model": "openai/gpt-5.4-mini-20260317"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "cost_usd": 0.000589,
+      "error": null,
+      "id": "anthropic/claude-haiku-4.5",
+      "metadata": {
+        "model": "anthropic/claude-4.5-haiku-20251001"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "cost_usd": 0.0,
+      "error": "RetryError[<Future at 0x1136115b0 state=finished raised RateLimitError>]",
+      "id": "qwen/qwen3-coder:free",
+      "metadata": {},
+      "native_tool_call": false,
+      "returned_tool": null
+    },
+    {
+      "cost_usd": 0.0,
+      "error": null,
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "metadata": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b-20260604:free"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    }
+  ],
+  "runtime": {
+    "git_commit": "122da1912177923653438c5234740eb1a4d2f34e",
+    "packages": {
+      "canary-eval": "0.1.0",
+      "inspect-ai": "0.3.240",
+      "matplotlib": "3.11.0",
+      "pandas": "3.0.3",
+      "pydantic": "2.13.4"
+    },
+    "python_version": "3.12.12"
+  },
+  "selected": [
+    "openai/gpt-5.5",
+    "openai/gpt-5.4",
+    "anthropic/claude-opus-4.8",
+    "anthropic/claude-sonnet-4.6",
+    "openai/gpt-5.4-mini",
+    "anthropic/claude-haiku-4.5",
+    "nvidia/nemotron-3-ultra-550b-a55b:free"
+  ]
+}

@@ -134,9 +134,11 @@ HTML, Markdown, manifest, and plot are in the [pilot artifacts](artifacts/pilot/
 ## Expanded paid pilot snapshot
 
 The 2026-06-19 snapshot retried Qwen and Nemotron and probed six paid models. Qwen was still
-rate-limited and Nemotron still timed out. Claude Sonnet 4.6, Claude Opus 4.8, Claude Haiku 4.5,
-GPT-5.4, GPT-5.5, and GPT-5.4 Mini all returned native `ping` tool calls and entered the pilot.
-The exact catalog pricing, capabilities, costs, and failure strings are in the
+rate-limited. Nemotron returned a native `ping` tool call on the fresh probe, but its first pilot
+cell exceeded the 90-second request timeout, so it was excluded from comparative results. Claude
+Sonnet 4.6, Claude Opus 4.8, Claude Haiku 4.5, GPT-5.4, GPT-5.5, and GPT-5.4 Mini all returned
+native `ping` tool calls and completed the pilot. The exact catalog pricing, capabilities, costs,
+and failure strings are in the
 [expanded model snapshot](artifacts/expanded-model-snapshot.json).
 
 The expanded pilot completed 510 cells with 1,358 model calls and 723,890 tokens for $4.00.
