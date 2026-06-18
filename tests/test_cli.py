@@ -67,6 +67,55 @@ def test_models_snapshot_requires_api_key_only_for_live_probe(
     assert "candidates" in payload
 
 
+def test_models_snapshot_accepts_explicit_paid_models(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)  # type: ignore[attr-defined]
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                "data": [
+                    {
+                        "id": "anthropic/claude-sonnet-4.6",
+                        "context_length": 1_000_000,
+                        "supported_parameters": ["tools", "structured_outputs", "tool_choice"],
+                        "pricing": {"prompt": "0.000003", "completion": "0.000015"},
+                    },
+                    {
+                        "id": "qwen/qwen3-coder:free",
+                        "context_length": 262_000,
+                        "supported_parameters": ["tools"],
+                        "pricing": {"prompt": "0", "completion": "0"},
+                    },
+                ]
+            }
+        )
+    )
+    output = tmp_path / "models.json"
+
+    exit_code = main(
+        [
+            "models",
+            "snapshot",
+            "--metadata-only",
+            "--include-paid",
+            "--models",
+            "anthropic/claude-sonnet-4.6",
+            "--catalog",
+            str(catalog),
+            "--require-tools",
+            "1",
+            "--output",
+            str(output),
+        ]
+    )
+
+    assert exit_code == 0
+    payload = json.loads(output.read_text())
+    assert payload["selected"] == ["anthropic/claude-sonnet-4.6"]
+
+
 def test_report_accepts_named_run_from_artifacts(
     tmp_path: Path, monkeypatch: object
 ) -> None:

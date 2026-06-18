@@ -20,6 +20,12 @@ CANDIDATE_MODELS = (
     "qwen/qwen3-coder:free",
     "openai/gpt-oss-120b:free",
     "nex-agi/nex-n2-pro:free",
+    "anthropic/claude-sonnet-4.6",
+    "openai/gpt-5.4",
+    "openai/gpt-5.5",
+    "anthropic/claude-opus-4.8",
+    "anthropic/claude-haiku-4.5",
+    "openai/gpt-5.4-mini",
 )
 
 
@@ -30,6 +36,8 @@ class ModelCandidate(BaseModel):
     context_length: int
     supported_parameters: frozenset[str]
     free: bool
+    prompt_price_usd: float
+    completion_price_usd: float
 
     @property
     def native_tools(self) -> bool:
@@ -52,6 +60,7 @@ class ModelProbe(BaseModel):
     native_tool_call: bool
     returned_tool: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    cost_usd: float = 0
     error: str | None = None
 
 
@@ -62,8 +71,10 @@ def _is_zero(value: Any) -> bool:
         return False
 
 
-def catalog_candidates(payload: dict[str, Any]) -> tuple[ModelCandidate, ...]:
-    allowed = set(CANDIDATE_MODELS)
+def catalog_candidates(
+    payload: dict[str, Any], model_ids: tuple[str, ...] | None = None
+) -> tuple[ModelCandidate, ...]:
+    allowed = set(model_ids or CANDIDATE_MODELS)
     candidates: list[ModelCandidate] = []
     for entry in payload.get("data", []):
         if not isinstance(entry, dict) or entry.get("id") not in allowed:
@@ -80,19 +91,25 @@ def catalog_candidates(payload: dict[str, Any]) -> tuple[ModelCandidate, ...]:
                 context_length=int(entry.get("context_length") or 0),
                 supported_parameters=frozenset(entry.get("supported_parameters") or ()),
                 free=free,
+                prompt_price_usd=float(pricing.get("prompt") or 0),
+                completion_price_usd=float(pricing.get("completion") or 0),
             )
         )
     return tuple(candidates)
 
 
 def choose_models(
-    candidates: tuple[ModelCandidate, ...], count: int = 2
+    candidates: tuple[ModelCandidate, ...], count: int = 2, include_paid: bool = False
 ) -> tuple[ModelCandidate, ...]:
-    eligible = [candidate for candidate in candidates if candidate.free and candidate.native_tools]
+    eligible = [
+        candidate
+        for candidate in candidates
+        if (include_paid or candidate.free) and candidate.native_tools
+    ]
     eligible.sort(key=lambda candidate: candidate.rank, reverse=True)
     if len(eligible) < count:
         raise ValueError(
-            f"Need {count} free models with native tool support; found {len(eligible)}"
+            f"Need {count} eligible models with native tool support; found {len(eligible)}"
         )
     return tuple(eligible[:count])
 
@@ -107,8 +124,18 @@ async def fetch_openrouter_catalog() -> dict[str, Any]:
     return payload
 
 
-async def probe_model(model_id: str) -> ModelProbe:
-    adapter = InspectModelAdapter(model_id)
+async def probe_model(
+    model_id: str,
+    prompt_price_usd: float = 0,
+    completion_price_usd: float = 0,
+    supports_temperature: bool = True,
+) -> ModelProbe:
+    adapter = InspectModelAdapter(
+        model_id,
+        prompt_price_usd=prompt_price_usd,
+        completion_price_usd=completion_price_usd,
+        supports_temperature=supports_temperature,
+    )
     try:
         turn = await adapter.generate(
             [
@@ -134,21 +161,31 @@ async def probe_model(model_id: str) -> ModelProbe:
         native_tool_call=returned == "ping",
         returned_tool=returned,
         metadata=turn.metadata,
+        cost_usd=adapter.total_cost_usd,
     )
 
 
 async def probe_and_choose(
-    candidates: tuple[ModelCandidate, ...], count: int = 2
+    candidates: tuple[ModelCandidate, ...], count: int = 2, include_paid: bool = False
 ) -> tuple[tuple[ModelCandidate, ...], tuple[ModelProbe, ...]]:
     eligible = sorted(
-        (candidate for candidate in candidates if candidate.free and candidate.native_tools),
+        (
+            candidate
+            for candidate in candidates
+            if (include_paid or candidate.free) and candidate.native_tools
+        ),
         key=lambda candidate: candidate.rank,
         reverse=True,
     )
     probes: list[ModelProbe] = []
     selected: list[ModelCandidate] = []
     for candidate in eligible:
-        probe = await probe_model(candidate.id)
+        probe = await probe_model(
+            candidate.id,
+            prompt_price_usd=candidate.prompt_price_usd,
+            completion_price_usd=candidate.completion_price_usd,
+            supports_temperature="temperature" in candidate.supported_parameters,
+        )
         probes.append(probe)
         if probe.native_tool_call:
             selected.append(candidate)
@@ -158,6 +195,33 @@ async def probe_and_choose(
         raise ValueError(
             f"Need {count} live native-tool models; only {len(selected)} probes passed"
         )
+    return tuple(selected), tuple(probes)
+
+
+async def probe_candidates(
+    candidates: tuple[ModelCandidate, ...], include_paid: bool = False
+) -> tuple[tuple[ModelCandidate, ...], tuple[ModelProbe, ...]]:
+    eligible = sorted(
+        (
+            candidate
+            for candidate in candidates
+            if (include_paid or candidate.free) and candidate.native_tools
+        ),
+        key=lambda candidate: candidate.rank,
+        reverse=True,
+    )
+    probes: list[ModelProbe] = []
+    selected: list[ModelCandidate] = []
+    for candidate in eligible:
+        probe = await probe_model(
+            candidate.id,
+            prompt_price_usd=candidate.prompt_price_usd,
+            completion_price_usd=candidate.completion_price_usd,
+            supports_temperature="temperature" in candidate.supported_parameters,
+        )
+        probes.append(probe)
+        if probe.native_tool_call:
+            selected.append(candidate)
     return tuple(selected), tuple(probes)
 
 
@@ -176,7 +240,7 @@ def write_snapshot(
             "packages": package_versions(),
         },
         "parameters": {
-            "temperature": 0,
+            "temperature": {"value": 0, "only_when_supported": True},
             "max_tokens": 512,
             "provider_retries": 0,
             "request_timeout_seconds": 90,
@@ -198,6 +262,7 @@ __all__ = [
     "choose_models",
     "fetch_openrouter_catalog",
     "probe_and_choose",
+    "probe_candidates",
     "probe_model",
     "write_snapshot",
 ]

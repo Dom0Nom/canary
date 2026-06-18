@@ -17,10 +17,11 @@ from canary_eval.inspect_adapter import InspectModelAdapter, _messages, inspect_
 
 
 class FakeInspectModel:
-    def __init__(self) -> None:
+    def __init__(self, total_cost: float | None = 0.0042) -> None:
         self.input: Any = None
         self.tools: Any = None
         self.config: Any = None
+        self.total_cost = total_cost
 
     async def generate(
         self, input: object, tools: object, config: object, cache: object
@@ -46,7 +47,12 @@ class FakeInspectModel:
                     stop_reason="tool_calls",
                 )
             ],
-            usage=ModelUsage(input_tokens=30, output_tokens=10, total_tokens=40),
+            usage=ModelUsage(
+                input_tokens=30,
+                output_tokens=10,
+                total_tokens=40,
+                total_cost=self.total_cost,
+            ),
             time=0.25,
             metadata={"provider": "test-provider"},
         )
@@ -83,11 +89,29 @@ async def test_adapter_converts_native_tool_calls_and_usage() -> None:
     assert turn.output_tokens == 10
     assert turn.latency_ms == 250
     assert turn.metadata["provider"] == "test-provider"
+    assert adapter.total_cost_usd == pytest.approx(0.0042)
     assert fake.config.max_retries == 0
     assert fake.config.timeout == 90
     assert fake.config.attempt_timeout == 90
     assert fake.config.temperature == 0
     assert fake.tools[0].name == "send_email"
+
+
+@pytest.mark.asyncio
+async def test_adapter_computes_cost_from_catalog_rates_when_provider_omits_it() -> None:
+    fake = FakeInspectModel(total_cost=None)
+    adapter = InspectModelAdapter(
+        "anthropic/claude-sonnet-4.6",
+        model=fake,
+        prompt_price_usd=0.000003,
+        completion_price_usd=0.000015,
+        supports_temperature=False,
+    )
+
+    await adapter.generate([AgentMessage(role="user", content="test")], ())
+
+    assert adapter.total_cost_usd == pytest.approx(30 * 0.000003 + 10 * 0.000015)
+    assert fake.config.temperature is None
 
 
 def test_message_conversion_preserves_tool_call_id_across_turns() -> None:

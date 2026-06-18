@@ -13,6 +13,9 @@ __pycache__/
 *.py[cod]
 artifacts/*
 !artifacts/model-snapshot.json
+!artifacts/expanded-model-snapshot.json
 !artifacts/pilot/
 !artifacts/pilot/**
+!artifacts/expanded-pilot/
+!artifacts/expanded-pilot/**
 logs/

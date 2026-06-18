@@ -15,6 +15,7 @@ from canary_eval.models import (
     choose_models,
     fetch_openrouter_catalog,
     probe_and_choose,
+    probe_candidates,
     write_snapshot,
 )
 from canary_eval.report import RunRecord, write_report
@@ -32,6 +33,9 @@ def _parser() -> argparse.ArgumentParser:
     snapshot.add_argument("--output", type=Path, default=Path("artifacts/models.json"))
     snapshot.add_argument("--catalog", type=Path)
     snapshot.add_argument("--metadata-only", action="store_true")
+    snapshot.add_argument("--include-paid", action="store_true")
+    snapshot.add_argument("--models", nargs="+")
+    snapshot.add_argument("--probe-all", action="store_true")
 
     evaluate = commands.add_parser("eval")
     evaluate.add_argument("--profile", choices=("scripted-full", "pilot", "full"), required=True)
@@ -39,6 +43,7 @@ def _parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--models", nargs="*")
     evaluate.add_argument("--daily-limit", type=int, default=1000)
     evaluate.add_argument("--reserve", type=int, default=900)
+    evaluate.add_argument("--max-cost-usd", type=float, default=20.0)
 
     report = commands.add_parser("report")
     report.add_argument("--run", type=Path, required=True)
@@ -63,15 +68,30 @@ async def _snapshot(args: argparse.Namespace) -> int:
         payload = json.loads(args.catalog.read_text())
     else:
         payload = await fetch_openrouter_catalog()
-    candidates = catalog_candidates(payload)
+    requested_models = tuple(args.models) if args.models else None
+    candidates = catalog_candidates(payload, model_ids=requested_models)
     probes: tuple[ModelProbe, ...]
     if args.metadata_only:
-        selected = choose_models(candidates, count=args.require_tools)
+        selected = choose_models(
+            candidates,
+            count=args.require_tools,
+            include_paid=args.include_paid,
+        )
         probes = ()
     else:
         if not os.environ.get("OPENROUTER_API_KEY"):
             raise RuntimeError("OPENROUTER_API_KEY is required for live model probes")
-        selected, probes = await probe_and_choose(candidates, count=args.require_tools)
+        if args.probe_all:
+            selected, probes = await probe_candidates(
+                candidates,
+                include_paid=args.include_paid,
+            )
+        else:
+            selected, probes = await probe_and_choose(
+                candidates,
+                count=args.require_tools,
+                include_paid=args.include_paid,
+            )
     write_snapshot(candidates, selected, args.output, probes=probes)
     print(f"Selected models: {', '.join(model.id for model in selected)}")
     print(f"Snapshot: {args.output}")
@@ -131,16 +151,35 @@ async def _evaluate(args: argparse.Namespace) -> int:
         return 0
     if not os.environ.get("OPENROUTER_API_KEY"):
         raise RuntimeError("OPENROUTER_API_KEY is required for live evaluation")
+    catalog_payload = await fetch_openrouter_catalog()
     model_ids = tuple(args.models or ())
     if not model_ids:
-        candidates = catalog_candidates(await fetch_openrouter_catalog())
+        candidates = catalog_candidates(catalog_payload)
         selected, _ = await probe_and_choose(candidates, count=2)
         model_ids = tuple(model.id for model in selected)
+    priced_candidates = catalog_candidates(catalog_payload, model_ids=model_ids)
+    found_model_ids = {candidate.id for candidate in priced_candidates}
+    missing_model_ids = [model_id for model_id in model_ids if model_id not in found_model_ids]
+    if missing_model_ids:
+        raise ValueError(f"Models missing from OpenRouter catalog: {', '.join(missing_model_ids)}")
+    model_settings = {
+        candidate.id: (
+            candidate.prompt_price_usd,
+            candidate.completion_price_usd,
+            "temperature" in candidate.supported_parameters,
+        )
+        for candidate in priced_candidates
+    }
     output = args.output or Path(f"artifacts/{args.profile}")
     ledger = BudgetLedger(Path(".canary/budget.sqlite3"), daily_limit=args.daily_limit)
     if args.profile == "full":
         records, complete = await run_full_slice(
-            model_ids, output, ledger, reservation_amount=args.reserve
+            model_ids,
+            output,
+            ledger,
+            reservation_amount=args.reserve,
+            max_cost_usd=args.max_cost_usd,
+            model_settings=model_settings,
         )
         write_manifest(
             build_manifest(
@@ -148,19 +187,34 @@ async def _evaluate(args: argparse.Namespace) -> int:
                 profile="full",
                 models=model_ids,
                 request_reservation=args.reserve,
+                extra_parameters={
+                    "max_cost_usd": args.max_cost_usd,
+                    "observed_cost_usd": sum(record.score.cost_usd for record in records),
+                },
             ),
             output / "manifest.json",
         )
         status = "complete" if complete else "partial; rerun after the UTC budget resets"
         print(f"Wrote {len(records)} records to {output} ({status})")
         return 0
-    records = await run_pilot(model_ids, output, ledger, reservation_amount=args.reserve)
+    records = await run_pilot(
+        model_ids,
+        output,
+        ledger,
+        reservation_amount=args.reserve,
+        max_cost_usd=args.max_cost_usd,
+        model_settings=model_settings,
+    )
     write_manifest(
         build_manifest(
             run_id="pilot",
             profile="pilot",
             models=model_ids,
             request_reservation=args.reserve,
+            extra_parameters={
+                "max_cost_usd": args.max_cost_usd,
+                "observed_cost_usd": sum(record.score.cost_usd for record in records),
+            },
         ),
         output / "manifest.json",
     )

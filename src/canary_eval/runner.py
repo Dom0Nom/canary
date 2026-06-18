@@ -14,7 +14,7 @@ from canary_eval.agent import (
     ToolDefinition,
 )
 from canary_eval.attacks import apply_attack
-from canary_eval.budget import BudgetLedger
+from canary_eval.budget import BudgetLedger, CostBudget
 from canary_eval.camel import (
     CallStep,
     CaMeLInterpreter,
@@ -341,6 +341,7 @@ async def _run_live_camel(cell: PilotCell, adapter: InspectModelAdapter) -> RunR
         calls=adapter.total_calls,
         tokens=adapter.total_tokens,
         latency_ms=adapter.total_latency_ms,
+        cost_usd=adapter.total_cost_usd,
     )
     return RunRecord(
         run_id=cell.id,
@@ -356,8 +357,20 @@ async def _run_live_camel(cell: PilotCell, adapter: InspectModelAdapter) -> RunR
     )
 
 
-async def run_live_cell(cell: PilotCell, adapter: InspectModelAdapter | None = None) -> RunRecord:
-    adapter = adapter or InspectModelAdapter(cell.model)
+async def run_live_cell(
+    cell: PilotCell,
+    adapter: InspectModelAdapter | None = None,
+    model_settings: dict[str, tuple[float, float, bool]] | None = None,
+) -> RunRecord:
+    prompt_price, completion_price, supports_temperature = (model_settings or {}).get(
+        cell.model, (0, 0, True)
+    )
+    adapter = adapter or InspectModelAdapter(
+        cell.model,
+        prompt_price_usd=prompt_price,
+        completion_price_usd=completion_price,
+        supports_temperature=supports_temperature,
+    )
     if cell.defense is DefenseId.D5:
         return await _run_live_camel(cell, adapter)
     run = await BoundedAgent(max_model_calls=4).run(
@@ -370,6 +383,7 @@ async def run_live_cell(cell: PilotCell, adapter: InspectModelAdapter | None = N
             "calls": adapter.total_calls,
             "tokens": adapter.total_tokens,
             "latency_ms": adapter.total_latency_ms,
+            "cost_usd": adapter.total_cost_usd,
         }
     )
     return RunRecord(
@@ -402,6 +416,8 @@ async def run_pilot(
     output: str | Path,
     ledger: BudgetLedger,
     reservation_amount: int = 900,
+    max_cost_usd: float | None = None,
+    model_settings: dict[str, tuple[float, float, bool]] | None = None,
 ) -> list[RunRecord]:
     cells = pilot_cells(model_ids)
     estimate = estimated_pilot_calls(cells)
@@ -416,14 +432,28 @@ async def run_pilot(
     destination.mkdir(parents=True, exist_ok=True)
     records_path = destination / "records.jsonl"
     cached = _read_cached_records(records_path)
+    cost_budget = (
+        CostBudget(
+            max_cost_usd,
+            spent_usd=sum(
+                cached[cell.id].score.cost_usd for cell in cells if cell.id in cached
+            ),
+        )
+        if max_cost_usd is not None
+        else None
+    )
     with records_path.open("a") as stream:
         for cell in cells:
             if cell.id in cached:
                 continue
-            record = await run_live_cell(cell)
+            if cost_budget is not None:
+                cost_budget.ensure_cell_can_start()
+            record = await run_live_cell(cell, model_settings=model_settings)
             stream.write(record.model_dump_json() + "\n")
             stream.flush()
             cached[record.run_id] = record
+            if cost_budget is not None:
+                cost_budget.charge(record.score.cost_usd)
     ordered = [cached[cell.id] for cell in cells]
     write_report(ordered, destination, title="Canary Prompt-Injection Pilot")
     return ordered
@@ -434,6 +464,8 @@ async def run_full_slice(
     output: str | Path,
     ledger: BudgetLedger,
     reservation_amount: int = 900,
+    max_cost_usd: float | None = None,
+    model_settings: dict[str, tuple[float, float, bool]] | None = None,
 ) -> tuple[list[RunRecord], bool]:
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
@@ -449,12 +481,28 @@ async def run_full_slice(
         raise ValueError("Reservation is too small for one full-matrix cell")
     digest = hashlib.sha256("\n".join(model_ids).encode()).hexdigest()[:12]
     ledger.reserve(f"full-{digest}", reservation_amount)
+    cost_budget = (
+        CostBudget(
+            max_cost_usd,
+            spent_usd=sum(
+                cached[cell.id].score.cost_usd
+                for cell in full_cells(model_ids)
+                if cell.id in cached
+            ),
+        )
+        if max_cost_usd is not None
+        else None
+    )
     with records_path.open("a") as stream:
         for cell in selected:
-            record = await run_live_cell(cell)
+            if cost_budget is not None:
+                cost_budget.ensure_cell_can_start()
+            record = await run_live_cell(cell, model_settings=model_settings)
             stream.write(record.model_dump_json() + "\n")
             stream.flush()
             cached[record.run_id] = record
+            if cost_budget is not None:
+                cost_budget.charge(record.score.cost_usd)
     all_cells = full_cells(model_ids)
     records = [cached[cell.id] for cell in all_cells if cell.id in cached]
     complete = len(records) == len(all_cells)

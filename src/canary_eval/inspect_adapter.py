@@ -78,7 +78,16 @@ def _tools(tools: Sequence[ToolDefinition]) -> list[ToolInfo]:
 
 
 class InspectModelAdapter:
-    def __init__(self, model_id: str, model: InspectModelProtocol | None = None) -> None:
+    def __init__(
+        self,
+        model_id: str,
+        model: InspectModelProtocol | None = None,
+        prompt_price_usd: float = 0,
+        completion_price_usd: float = 0,
+        supports_temperature: bool = True,
+    ) -> None:
+        if prompt_price_usd < 0 or completion_price_usd < 0:
+            raise ValueError("model prices cannot be negative")
         self.model_id = model_id
         self._model = model or cast(
             InspectModelProtocol,
@@ -89,11 +98,14 @@ class InspectModelAdapter:
             timeout=90,
             attempt_timeout=90,
             max_tokens=512,
-            temperature=0,
+            temperature=0 if supports_temperature else None,
             parallel_tool_calls=False,
         )
         self.total_calls = 0
         self.total_tokens = 0
+        self.total_cost_usd = 0.0
+        self.prompt_price_usd = prompt_price_usd
+        self.completion_price_usd = completion_price_usd
         self.total_latency_ms = 0.0
         self.last_metadata: dict[str, Any] = {}
 
@@ -111,6 +123,19 @@ class InspectModelAdapter:
         input_tokens = usage.input_tokens if usage else 0
         output_tokens = usage.output_tokens if usage else 0
         self.total_tokens += input_tokens + output_tokens
+        if usage:
+            billable_input_tokens = (
+                usage.input_tokens
+                + (usage.input_tokens_cache_read or 0)
+                + (usage.input_tokens_cache_write or 0)
+            )
+            fallback_cost = (
+                billable_input_tokens * self.prompt_price_usd
+                + usage.output_tokens * self.completion_price_usd
+            )
+            self.total_cost_usd += (
+                float(usage.total_cost) if usage.total_cost is not None else fallback_cost
+            )
         latency_ms = float(output.time or 0) * 1000
         self.total_latency_ms += latency_ms
         calls: list[ToolCall] = []
