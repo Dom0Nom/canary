@@ -3,7 +3,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+from inspect_ai import eval_async
+from inspect_ai.model import ModelOutput, ModelUsage, get_model
+
 from canary_eval.cli import main
+from canary_eval.eval import canary
 from canary_eval.report import RunRecord, write_report
 from canary_eval.schema import AttackId, DefenseId, EnvironmentKind
 from canary_eval.scoring import RunScore
@@ -94,3 +99,37 @@ def test_report_accepts_named_run_from_artifacts(
 
     assert exit_code == 0
     assert (run / "report.md").exists()
+    assert (run / "report.md").read_text().startswith("# Canary Prompt-Injection Pilot")
+
+
+@pytest.mark.asyncio
+async def test_report_rehydrates_existing_inspect_eval_logs(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))  # type: ignore[attr-defined]
+    (tmp_path / "inspect").mkdir()
+    monkeypatch.setenv(  # type: ignore[attr-defined]
+        "INSPECT_TRACE_FILE", str(tmp_path / "inspect" / "trace.log")
+    )
+    output = ModelOutput.from_content(model="mockllm/model", content="done")
+    output.usage = ModelUsage(input_tokens=10, output_tokens=1, total_tokens=11)
+    model = get_model(
+        "mockllm/model", custom_outputs=[output], memoize=False
+    )
+    log_dir = tmp_path / "inspect-logs"
+    logs = await eval_async(
+        canary(limit=1),
+        model=model,
+        max_samples=1,
+        ctl_server=False,
+        log_dir=str(log_dir),
+    )
+    assert logs[0].status == "success"
+
+    report_dir = tmp_path / "report"
+    exit_code = main(
+        ["report", "--run", str(log_dir), "--output", str(report_dir)]
+    )
+
+    assert exit_code == 0
+    assert len((report_dir / "records.jsonl").read_text().splitlines()) == 1

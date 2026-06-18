@@ -43,7 +43,7 @@ def _parser() -> argparse.ArgumentParser:
     report = commands.add_parser("report")
     report.add_argument("--run", type=Path, required=True)
     report.add_argument("--output", type=Path)
-    report.add_argument("--title", default="Canary Evaluation Report")
+    report.add_argument("--title")
     return parser
 
 
@@ -80,11 +80,30 @@ async def _snapshot(args: argparse.Namespace) -> int:
 
 def _read_records(path: Path) -> list[RunRecord]:
     source = path / "records.jsonl" if path.is_dir() else path
-    return [
-        RunRecord.model_validate_json(line)
-        for line in source.read_text().splitlines()
-        if line.strip()
-    ]
+    if source.exists() and (path.is_dir() or source.suffix == ".jsonl"):
+        return [
+            RunRecord.model_validate_json(line)
+            for line in source.read_text().splitlines()
+            if line.strip()
+        ]
+
+    from inspect_ai.log import list_eval_logs, read_eval_log
+
+    logs = list_eval_logs(str(path)) if path.is_dir() else [path]
+    records: dict[str, RunRecord] = {}
+    for log_info in logs:
+        log = read_eval_log(log_info)
+        for sample in log.samples or ():
+            if sample.output is None or not sample.output.completion:
+                continue
+            try:
+                record = RunRecord.model_validate_json(sample.output.completion)
+            except ValueError:
+                continue
+            records.setdefault(record.run_id, record)
+    if not records:
+        raise ValueError(f"No Canary records found in Inspect logs at {path}")
+    return [records[run_id] for run_id in sorted(records)]
 
 
 def _resolve_run(path: Path) -> Path:
@@ -159,7 +178,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     run = _resolve_run(args.run)
     records = _read_records(run)
     output = args.output or (run if run.is_dir() else run.parent)
-    write_report(records, output, title=args.title)
+    default_title = (
+        "Canary Prompt-Injection Pilot"
+        if run.name == "pilot"
+        else "Canary Evaluation Report"
+    )
+    write_report(records, output, title=args.title or default_title)
     print(f"Report: {output}")
     return 0
 

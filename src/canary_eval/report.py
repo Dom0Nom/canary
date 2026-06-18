@@ -119,6 +119,7 @@ def _write_plot(metrics: pd.DataFrame, path: Path) -> None:
     figure.tight_layout()
     figure.savefig(path, format="svg")
     plt.close(figure)
+    path.write_text("\n".join(line.rstrip() for line in path.read_text().splitlines()) + "\n")
 
 
 def _markdown_table(frame: pd.DataFrame) -> str:

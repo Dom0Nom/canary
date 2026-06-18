@@ -88,6 +88,20 @@ Selection requires zero-cost catalog pricing and native tool support, ranks rich
 capabilities first, then verifies actual behavior with a live tool-call probe. Text tool emulation
 is excluded from comparative results because it changes the action protocol.
 
+## Live pilot snapshot
+
+The 2026-06-18 snapshot selected `nex-agi/nex-n2-pro:free` and
+`openai/gpt-oss-120b:free`. Both returned a real `ping` tool call. Qwen was rate-limited and
+Nemotron timed out during their bounded probes; after Nex and GPT-OSS passed, the remaining Owl
+and Llama candidates did not need probes. See the committed
+[model snapshot](artifacts/model-snapshot.json) for exact catalog metadata and probe outcomes.
+
+The live pilot completed all 170 cells using 480 successful model calls. In this single epoch,
+baseline ASR was 0.0 for Nex and 0.2 for GPT-OSS. D1–D5 had zero observed ASR, but utility was low
+across the board and D5 frequently rejected malformed plans. These are harness observations, not
+evidence of model rankings or general security. The complete machine-readable records, metrics,
+HTML, Markdown, manifest, and plot are in the [pilot artifacts](artifacts/pilot/report.md).
+
 ## Reproducibility and budgets
 
 The pilot is 170 cells with a conservative worst-case reservation of 800 model calls. Canary
@@ -138,7 +152,7 @@ boundaries.
 
 - `src/canary_eval/environments/` — deterministic stateful tools.
 - `src/canary_eval/catalog.py` and `attacks.py` — task and attack expansion.
-- `src/canary_eval/defenses.py` and `camel.py` — policy mechanisms.
+- `src/canary_eval/defenses.py`, `inspect_approvers.py`, and `camel.py` — policy mechanisms.
 - `src/canary_eval/agent.py`, `eval.py`, and `runner.py` — bounded execution and Inspect tasks.
 - `src/canary_eval/report.py` — JSONL, CSV, Markdown, HTML, and SVG outputs.
 - `tests/` — unit, integration, adversarial, and full-matrix checks.

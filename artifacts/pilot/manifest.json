@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-06-18T15:36:42.169705Z",
+  "git_commit": "babb1253072e3c4eadcd1f526d4086216c21f818",
+  "models": [
+    "nex-agi/nex-n2-pro:free",
+    "openai/gpt-oss-120b:free"
+  ],
+  "packages": {
+    "canary-eval": "0.1.0",
+    "inspect-ai": "0.3.240",
+    "matplotlib": "3.11.0",
+    "pandas": "3.0.3",
+    "pydantic": "2.13.4"
+  },
+  "parameters": {
+    "max_tokens": 512,
+    "native_tools_only": true,
+    "provider_retries": 0,
+    "request_timeout_seconds": 90,
+    "temperature": 0
+  },
+  "profile": "pilot",
+  "python_version": "3.12.12",
+  "request_reservation": 900,
+  "run_id": "pilot"
+}

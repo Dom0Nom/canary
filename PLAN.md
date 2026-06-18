@@ -84,9 +84,9 @@ Use deterministic scorers only. Native tool calling is required for comparative 
 - [x] Implement the D5 planner DSL, provenance propagation, interpreter, and flow-policy enforcement.
 - [x] Add the budget ledger. Reserve worst-case calls before execution, use UTC-day accounting, disable automatic provider retries, and never release uncertain reservations.
 - [x] Run the complete scripted matrix with adversarial fake agents.
-- [ ] Snapshot two currently available native-tool free models.
-- [ ] Run the live pilot and generate Markdown, CSV, HTML, and plots.
-- [ ] Write the README and limitations section, then run final verification.
+- [x] Snapshot two currently available native-tool free models.
+- [x] Run the live pilot and generate Markdown, CSV, HTML, and plots.
+- [x] Write the README and limitations section, then run final verification.
 
 Commit after each coherent group: scaffold, environments, scenarios, defenses, CaMeL-lite, runner/report, and documentation.
 

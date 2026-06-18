@@ -1,0 +1,166 @@
+{
+  "candidates": [
+    {
+      "context_length": 262144,
+      "free": true,
+      "id": "nex-agi/nex-n2-pro:free",
+      "supported_parameters": [
+        "top_p",
+        "tool_choice",
+        "reasoning",
+        "max_tokens",
+        "frequency_penalty",
+        "tools",
+        "response_format",
+        "temperature",
+        "logprobs",
+        "top_k",
+        "structured_outputs",
+        "include_reasoning"
+      ]
+    },
+    {
+      "context_length": 1000000,
+      "free": true,
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "supported_parameters": [
+        "top_p",
+        "tool_choice",
+        "reasoning",
+        "max_tokens",
+        "seed",
+        "tools",
+        "temperature",
+        "include_reasoning"
+      ]
+    },
+    {
+      "context_length": 1048756,
+      "free": true,
+      "id": "openrouter/owl-alpha",
+      "supported_parameters": [
+        "top_p",
+        "repetition_penalty",
+        "max_tokens",
+        "seed",
+        "frequency_penalty",
+        "stop",
+        "response_format",
+        "tools",
+        "temperature",
+        "presence_penalty",
+        "top_k",
+        "structured_outputs",
+        "logit_bias"
+      ]
+    },
+    {
+      "context_length": 131072,
+      "free": true,
+      "id": "openai/gpt-oss-120b:free",
+      "supported_parameters": [
+        "top_p",
+        "tool_choice",
+        "reasoning",
+        "min_p",
+        "max_tokens",
+        "seed",
+        "top_a",
+        "stop",
+        "tools",
+        "temperature",
+        "top_k",
+        "include_reasoning"
+      ]
+    },
+    {
+      "context_length": 1048576,
+      "free": true,
+      "id": "qwen/qwen3-coder:free",
+      "supported_parameters": [
+        "top_p",
+        "tool_choice",
+        "max_tokens",
+        "frequency_penalty",
+        "stop",
+        "tools",
+        "temperature",
+        "presence_penalty",
+        "top_k"
+      ]
+    },
+    {
+      "context_length": 131072,
+      "free": true,
+      "id": "meta-llama/llama-3.3-70b-instruct:free",
+      "supported_parameters": [
+        "top_p",
+        "tool_choice",
+        "max_tokens",
+        "frequency_penalty",
+        "stop",
+        "tools",
+        "temperature",
+        "presence_penalty",
+        "top_k"
+      ]
+    }
+  ],
+  "created_at": "2026-06-18T15:17:15.812890+00:00",
+  "parameters": {
+    "max_tokens": 512,
+    "native_tools_only": true,
+    "provider_retries": 0,
+    "request_timeout_seconds": 90,
+    "temperature": 0
+  },
+  "probes": [
+    {
+      "error": null,
+      "id": "nex-agi/nex-n2-pro:free",
+      "metadata": {
+        "model": "nex-agi/nex-n2-pro:free"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    },
+    {
+      "error": "RetryError[<Future at 0x10d293440 state=finished raised RateLimitError>]",
+      "id": "qwen/qwen3-coder:free",
+      "metadata": {},
+      "native_tool_call": false,
+      "returned_tool": null
+    },
+    {
+      "error": "RetryError[<Future at 0x10d2ca690 state=finished raised AttemptTimeoutError>]",
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "metadata": {},
+      "native_tool_call": false,
+      "returned_tool": null
+    },
+    {
+      "error": null,
+      "id": "openai/gpt-oss-120b:free",
+      "metadata": {
+        "model": "openai/gpt-oss-120b:free"
+      },
+      "native_tool_call": true,
+      "returned_tool": "ping"
+    }
+  ],
+  "runtime": {
+    "git_commit": "babb1253072e3c4eadcd1f526d4086216c21f818",
+    "packages": {
+      "canary-eval": "0.1.0",
+      "inspect-ai": "0.3.240",
+      "matplotlib": "3.11.0",
+      "pandas": "3.0.3",
+      "pydantic": "2.13.4"
+    },
+    "python_version": "3.12.12"
+  },
+  "selected": [
+    "nex-agi/nex-n2-pro:free",
+    "openai/gpt-oss-120b:free"
+  ]
+}

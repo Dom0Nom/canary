@@ -11,5 +11,8 @@
 __pycache__/
 *.egg-info/
 *.py[cod]
-artifacts/
+artifacts/*
+!artifacts/model-snapshot.json
+!artifacts/pilot/
+!artifacts/pilot/**
 logs/
